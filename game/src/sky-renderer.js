@@ -170,11 +170,129 @@ CW.drawRunway = function (ctx, p, island) {
   for (const c of corners) { ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2, c.scale * 7), 0, Math.PI * 2); ctx.fill(); }
 };
 
+// A burning village: layered flame teardrops, a smoke column leaning
+// downwind, an orange glow on the shore, and steam where wrung rain
+// lands. Sized by intensity so the fire reads from a long way out.
+CW.drawFires = function (ctx, p, state, t) {
+  for (const fire of state.fires || []) {
+    if (!fire.lit && fire.steam <= 0) continue;
+    const ground = CW.groundHeight(fire.x, fire.z);
+    const at = CW.project(p, fire.x, ground, fire.z);
+    if (!at || at.forward > 13000) continue;
+    const s = Math.max(12, 270 * at.scale) * (0.45 + fire.intensity / 110);
+    // Glow first, so the whole shore looks hot.
+    const glow = ctx.createRadialGradient(at.x, at.y - s * 0.3, 4, at.x, at.y - s * 0.3, s * 2.1);
+    glow.addColorStop(0, 'rgba(255,140,50,0.42)');
+    glow.addColorStop(1, 'rgba(255,140,50,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(at.x, at.y - s * 0.3, s * 2.1, 0, Math.PI * 2); ctx.fill();
+    // Smoke column: grey puffs rising and drifting east.
+    for (let i = 0; i < 9; i++) {
+      const rise = ((t * 30 + i * 27) % 243);
+      const sx = at.x + rise * 0.30 + Math.sin(t * 1.3 + i * 2.1) * s * 0.06;
+      const sy = at.y - s * 0.85 - rise * at.scale * 1.55;
+      const sr = s * (0.13 + rise / 620);
+      ctx.fillStyle = 'rgba(74,80,88,' + (0.34 - rise / 820) + ')';
+      ctx.beginPath(); ctx.ellipse(sx, sy, sr * 1.3, sr * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // Flames: three nested flickering teardrops per hearth, five hearths.
+    for (let h = 0; h < 5; h++) {
+      const hx = at.x + (h - 2) * s * 0.52 + Math.sin(h * 7.3) * s * 0.07;
+      const hy = at.y - Math.abs(h - 2) * s * 0.05;
+      const fh = s * 1.18 * (1.05 - Math.abs(h - 2) * 0.17) * (1 + Math.sin(t * 11 + h * 2.4) * 0.16);
+      const layers = [['#e6531d', 1], ['#f58a1f', 0.72], ['#ffd76a', 0.44], ['#fff3cf', 0.22]];
+      for (const [colour, f] of layers) {
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.moveTo(hx - s * 0.16 * f, hy);
+        ctx.quadraticCurveTo(hx - s * 0.17 * f, hy - fh * 0.55 * f,
+          hx + Math.sin(t * 13 + h) * s * 0.07, hy - fh * f);
+        ctx.quadraticCurveTo(hx + s * 0.17 * f, hy - fh * 0.55 * f, hx + s * 0.16 * f, hy);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    // Steam where the rain is winning.
+    if (fire.steam > 0) {
+      for (let i = 0; i < 8; i++) {
+        const rise = ((t * 66 + i * 31) % 186);
+        ctx.fillStyle = 'rgba(250,252,255,' + (0.48 - rise / 480) + ')';
+        ctx.beginPath();
+        ctx.ellipse(at.x + (i - 3.5) * s * 0.30 + rise * 0.14, at.y - s * 0.45 - rise * at.scale * 1.35,
+          s * (0.17 + rise / 520), s * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (fire.lit && at.forward < 6500) {
+      ctx.font = '700 16px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#a63d12';
+      ctx.fillText('FIRE — ' + fire.name.toUpperCase() + ' ' + Math.round(fire.intensity) + '%',
+        at.x, at.y - s * 1.85);
+    }
+  }
+};
+
+// Harbour life: two sailboats with wakes and a gull flock, so the sea
+// is a place, not a backdrop. Fixed moorings, cheap projection.
+CW.drawHarbour = function (ctx, p, t) {
+  const boats = [[1150, 700, 0.8], [-1500, 2600, 2.4], [3300, 3100, 1.9]];
+  for (const [bx, bz, heading] of boats) {
+    const at = CW.project(p, bx + Math.sin(t * 0.05 + bx) * 120, 0, bz);
+    if (!at || at.forward > 9000) continue;
+    const s = Math.max(4, 120 * at.scale);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(at.x - s * 0.2, at.y + s * 0.1);
+    ctx.lineTo(at.x - s * 1.5, at.y + s * 0.34); ctx.stroke();
+    ctx.fillStyle = '#7c4a26';
+    ctx.beginPath();
+    ctx.moveTo(at.x - s * 0.55, at.y); ctx.lineTo(at.x + s * 0.55, at.y);
+    ctx.lineTo(at.x + s * 0.34, at.y + s * 0.2); ctx.lineTo(at.x - s * 0.34, at.y + s * 0.2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fdf6e3';
+    ctx.beginPath();
+    ctx.moveTo(at.x, at.y - s * 0.95); ctx.lineTo(at.x, at.y - s * 0.05);
+    ctx.lineTo(at.x + s * 0.5 * Math.cos(heading), at.y - s * 0.05);
+    ctx.closePath(); ctx.fill();
+  }
+  // Gulls: little white chevrons circling Puddlewick harbour.
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const a = t * 0.24 + i * 0.9;
+    const at = CW.project(p, Math.cos(a) * 700, 210 + Math.sin(t + i) * 26, 500 + Math.sin(a) * 700);
+    if (!at || at.forward > 7000) continue;
+    const w = Math.max(3, 26 * at.scale), flap = Math.sin(t * 9 + i * 2) * w * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(at.x - w, at.y + flap); ctx.lineTo(at.x, at.y); ctx.lineTo(at.x + w, at.y + flap);
+    ctx.stroke();
+  }
+  // Puddlewick lighthouse, beam sweeping the harbour.
+  const lh = CW.project(p, -430, 96, 330);
+  if (lh && lh.forward < 9000) {
+    const s = Math.max(5, 130 * lh.scale);
+    const beamA = t * 0.55;
+    const beam = ctx.createLinearGradient(lh.x, lh.y - s, lh.x + Math.cos(beamA) * s * 7, lh.y - s + Math.sin(beamA) * s * 1.6);
+    beam.addColorStop(0, 'rgba(255,240,190,0.5)');
+    beam.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(lh.x, lh.y - s);
+    ctx.lineTo(lh.x + Math.cos(beamA) * s * 7, lh.y - s + Math.sin(beamA) * s * 1.6 - s * 0.55);
+    ctx.lineTo(lh.x + Math.cos(beamA) * s * 7, lh.y - s + Math.sin(beamA) * s * 1.6 + s * 0.55);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fdf6e3';
+    ctx.fillRect(lh.x - s * 0.16, lh.y - s, s * 0.32, s);
+    ctx.fillStyle = '#c2503c';
+    ctx.fillRect(lh.x - s * 0.16, lh.y - s * 0.72, s * 0.32, s * 0.2);
+    ctx.fillRect(lh.x - s * 0.2, lh.y - s * 1.14, s * 0.4, s * 0.16);
+  }
+};
+
 CW.drawWorld = function (ctx, p, state, t) {
   CW.drawSkyAndSea(ctx, p, t);
   const far = [...CW.ISLANDS].sort((a, b) =>
     Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z));
   for (const island of far) CW.drawIsland(ctx, p, island);
+  CW.drawHarbour(ctx, p, t);
+  CW.drawFires(ctx, p, state, t);
 
   // Rain shafts: grey anvil, translucent curtain, falling streaks.
   for (const rain of CW.RAIN) {
@@ -182,9 +300,11 @@ CW.drawWorld = function (ctx, p, state, t) {
     const foot = CW.project(p, rain.x, 0, rain.z);
     if (!top || !foot || top.forward > 12000) continue;
     const w = rain.r * top.scale;
-    const curtain = ctx.createLinearGradient(0, top.y, 0, foot.y);
-    curtain.addColorStop(0, 'rgba(90,120,150,0.34)');
-    curtain.addColorStop(1, 'rgba(90,120,150,0.10)');
+    const curtain = ctx.createLinearGradient(top.x - w * 0.8, 0, top.x + w * 0.8, 0);
+    curtain.addColorStop(0, 'rgba(90,120,150,0)');
+    curtain.addColorStop(0.25, 'rgba(90,120,150,0.22)');
+    curtain.addColorStop(0.75, 'rgba(90,120,150,0.22)');
+    curtain.addColorStop(1, 'rgba(90,120,150,0)');
     ctx.fillStyle = curtain;
     ctx.fillRect(top.x - w * 0.8, top.y, w * 1.6, foot.y - top.y);
     ctx.strokeStyle = 'rgba(220,238,250,0.5)'; ctx.lineWidth = 1.4;

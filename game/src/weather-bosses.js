@@ -86,3 +86,48 @@ CW.stepRings = function (rings, p) {
   }
   return null;
 };
+
+// Village fires. One burns on a rescue route; on any other route a fire
+// kindles after half a minute, so the wring verb is never far away.
+// Intensity 0..100: it spreads on its own, your wrung rain knocks it
+// down, and at 100 the village is lost. Dousing pays by the second and
+// a saved village pays properly.
+CW.newFires = function (route) {
+  return CW.FIRES.map((f, i) => ({
+    ...f, index: i,
+    lit: !!(route && route.kind === 'rescue' && route.fire === i),
+    intensity: route && route.kind === 'rescue' && route.fire === i ? 58 : 0,
+    steam: 0, saved: false, lost: false, kindleAt: 26 + i * 17,
+  }));
+};
+
+CW.stepFires = function (fires, p, dt, sky, routeTimer) {
+  const events = [];
+  for (const fire of fires) {
+    if (fire.steam > 0) fire.steam -= dt;
+    if (!fire.lit && !fire.saved && !fire.lost && routeTimer > fire.kindleAt) {
+      fire.lit = true; fire.intensity = 34;
+      events.push({ text: 'FIRE AT ' + fire.name.toUpperCase() + ' — GROW WINGS, WRING RAIN (F)' });
+    }
+    if (!fire.lit) continue;
+    fire.intensity += dt * 0.62 * sky.bossTemper; // the fire spreads
+    const dist = Math.hypot(p.x - fire.x, p.z - fire.z);
+    fire.dousing = !!(p.wringing && dist < 430 && p.y < 560);
+    if (fire.dousing) {
+      const bite = 30 * dt * (0.5 + (p.wingL + p.wingR) / 160);
+      fire.intensity -= bite;
+      fire.steam = 0.7;
+      p.score += Math.round(bite * 6);
+      if (fire.intensity <= 0) {
+        fire.lit = false; fire.saved = true; fire.intensity = 0;
+        p.firesDoused += 1;
+        p.score += 650;
+        events.push({ text: fire.name.toUpperCase() + ' SAVED — THE VILLAGE CHEERS +650', doused: true });
+      }
+    } else if (fire.intensity >= 100) {
+      fire.lit = false; fire.lost = true; fire.intensity = 100;
+      events.push({ text: fire.name.toUpperCase() + ' BURNED WHILE YOU WATCHED' });
+    }
+  }
+  return events;
+};

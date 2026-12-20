@@ -75,7 +75,7 @@ function wingGauge(ctx, x, mass, label, flip) {
   }
   ctx.textAlign = 'center';
   ctx.font = '11px Georgia, serif'; ctx.fillStyle = 'rgba(220,238,250,0.8)';
-  ctx.fillText(flip ? 'X sheds' : 'Z sheds', x + 119, 688);
+  ctx.fillText(flip ? 'X sheds · F wrings rain' : 'Z sheds · F wrings rain', x + 119, 688);
 }
 
 CW.drawInstruments = function (ctx, p, state) {
@@ -115,7 +115,10 @@ CW.drawInstruments = function (ctx, p, state) {
     ctx.fillStyle = '#ffffff';
     ctx.fillText(p.message, 640, 183);
   }
-  if (p.stalling) {
+  if (p.wringing && !(p.messageTimer > 0 && p.message)) {
+    ctx.font = '700 22px Georgia, serif'; ctx.fillStyle = '#9fd8f0';
+    ctx.fillText('WRINGING — RAIN FROM YOUR WINGS', 640, 232);
+  } else if (p.stalling) {
     ctx.font = '700 24px Georgia, serif'; ctx.fillStyle = '#ff8a5c';
     ctx.fillText('STALL — DIVE OR FIND A CLOUD', 640, 232);
   } else if (p.inRain) {

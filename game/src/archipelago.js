@@ -33,9 +33,22 @@ CW.RAIN = [
   { x: 300,  z: 10900, r: 520 },
 ];
 
-// Twelve post routes. kind: rings | land | grow | climb | boss.
+// Six village fires. A fat cloud wing is a water tank with lift: hold F
+// to WRING both wings into rain over a fire and spend your lift to save
+// the houses. x/z sit on the village shore of their island.
+CW.FIRES = [
+  { island: 1, name: 'Drizzle Cay',  x: 2780,  z: 1980 },
+  { island: 0, name: 'Puddlewick',   x: -210,  z: 260 },
+  { island: 2, name: 'Cumulus Town', x: -2180, z: 3520 },
+  { island: 3, name: 'Rainshadow',   x: 4120,  z: 4780 },
+  { island: 5, name: 'Hailstone',    x: 1720,  z: 7780 },
+  { island: 6, name: 'The Dry Throne', x: -680, z: 10420 },
+];
+
+// Fourteen routes. kind: rings | land | grow | climb | boss | rescue.
 CW.ROUTES = [
   { title: 'First Wings',      kind: 'grow',  need: 80,  brief: 'Grow both wings past 80 in the bank ahead.' },
+  { title: 'Drizzle Cay Fire', kind: 'rescue', fire: 0,  brief: 'The village is burning. Grow fat wings, then hold F to wring rain on the fire.' },
   { title: 'Puddlewick Post',  kind: 'rings', need: 3,   brief: 'Thread three gold rings toward Drizzle Cay.' },
   { title: 'Wet Landing',      kind: 'land',  island: 2, brief: 'Land at Cumulus Town, gently, wings and all.' },
   { title: 'The Rain Crow',    kind: 'boss',  boss: 0,   brief: 'Outfly the Rain Crow. It eats wings.' },
@@ -46,6 +59,7 @@ CW.ROUTES = [
   { title: 'Hail Aunt',        kind: 'boss',  boss: 2,   brief: 'She throws the sky at you. Keep moving.' },
   { title: 'Storm King',       kind: 'boss',  boss: 3,   brief: 'Ride his gusts through his own ring.' },
   { title: 'The Long Wet',     kind: 'rings', need: 7,   brief: 'Seven rings the length of the archipelago.' },
+  { title: 'Rainshadow Burning', kind: 'rescue', fire: 3, brief: 'Rainshadow village is alight and the shafts are far. Carry the rain yourself.' },
   { title: 'Dry Throne',       kind: 'land',  island: 6, brief: 'Land on the Dry Throne with wings still on.' },
 ];
 
@@ -70,6 +84,7 @@ CW.COUNTS = {
   runways: CW.ISLANDS.filter(i => i.runway !== null).length,
   clouds: CW.CLOUDS.length,
   routes: CW.ROUTES.length,
+  fires: CW.FIRES.length,
   bosses: CW.BOSSES.length,
   skies: CW.SKIES.length,
 };

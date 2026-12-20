@@ -13,7 +13,13 @@ climb into clear sun and the sky drinks it slowly. Grow one side more than
 the other and the aeroplane rolls toward the heavy wing until you shed the
 excess, roll it dry, or go and grow the thin side back.
 
-**12 post routes, 7 islands, 5 weather bosses, 5 runways, 3 skies.**
+And when a village catches fire — six of them do — a fat wing is a water
+tank with lift. Hold **F** over the flames to **wring both wings into a
+rain curtain**: the fire dies in steam, your gauges fall, and you limp
+home on whatever weather you have left. Arrive fat, leave barely flying.
+
+**14 routes, 7 islands, 6 village fires, 5 weather bosses, 5 runways,
+3 skies.**
 
 A complete flight game in static files: no build step, no network, no assets.
 Open `game/index.html` in desktop Chrome, or run `node serve.ts` and visit the
@@ -27,17 +33,24 @@ every sound is synthesised with WebAudio.
 - **Dissolve** — rain shafts eat both wings; high clear sun evaporates them.
   A thin wing visibly rains itself away off the wingtip.
 - **Balance** — lopsided mass rolls the aircraft. Shed a wing (Z/X), barrel
-  roll to wring both dry (Q/E), or hunt a bank to fatten the thin side.
+  roll to shake both dry (Q/E), or hunt a bank to fatten the thin side.
+- **Wring** — hold F and both wings rain at once. Over a burning village
+  that rain is the only fire brigade the archipelago has: intensity falls,
+  steam rises, score ticks — and your lift drains with every second, so
+  the rescue is a budget, not a button. Fires spread while you dawdle;
+  at 100% the village is lost.
 - **Stall honestly** — lift needs speed *and* wing mass. Miss either and the
   nose drops, whatever the stick says. Dive, or find a cloud, fast.
 
 ## The archipelago
 
 Seven islands from Puddlewick to the Dry Throne, five with runway strips
-where fuel and hull are restored. Twelve post routes mix ring-threading,
-wing-growing, high climbs, gentle landings and boss outflights. The chart
-screen (M) is the map: every bank, rain shaft, runway and boss plotted,
-with the route list and sky choice beside it.
+where fuel and hull are restored, a lighthouse sweeping Puddlewick harbour,
+sailboats and gulls on the water. Fourteen routes mix ring-threading,
+wing-growing, fire rescues, high climbs, gentle landings and boss
+outflights; on any route a village fire can kindle and call you away.
+The chart screen (M) is the map: every bank, rain shaft, runway, boss and
+fire plotted, with the route list and sky choice beside it.
 
 Five weather bosses each aim one verb at your wings: the Rain Crow steals a
 wingful, the Sun Shepherd evaporates whichever wing his beam touches, Hail
@@ -54,7 +67,8 @@ boss temper together.
 | W / S | throttle up / down |
 | ← → or A / D | bank (mouse steers too) |
 | ↑ / ↓ | climb / dive |
-| Q / E | barrel roll — wrings the wings dry |
+| F (hold) | **wring both wings into rain** — douse village fires |
+| Q / E | barrel roll — shakes the wings dry |
 | Z / X | shed left / right wing |
 | SPACE | brake |
 | M / P / R | chart / pause / restart route |

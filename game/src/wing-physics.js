@@ -14,6 +14,7 @@ CW.newPilot = function () {
     airborne: true, landed: false, crashed: false,
     rollTimer: 0, rollDir: 1, shakeTimer: 0,
     score: 0, ringsThreaded: 0, combo: 0, comboTimer: 0,
+    firesDoused: 0, wringing: false,
     wet: 0, sunburn: 0, message: '', messageTimer: 0,
   };
 };
@@ -101,6 +102,17 @@ CW.stepFlight = function (p, input, dt, sky) {
   // Shed a wing on purpose: the only cure for a lopsided sky.
   if (input.shedL) p.wingL = CW.clamp(p.wingL - 34 * dt, 0, 100);
   if (input.shedR) p.wingR = CW.clamp(p.wingR - 34 * dt, 0, 100);
+
+  // WRING (F): squeeze both wings into a rain column under the aircraft.
+  // Lift becomes water — fat wings douse fires, thin wings stall. The
+  // trade is the whole rescue game: arrive fat, leave barely flying.
+  p.wringing = !!(input.wring && p.airborne && (p.wingL + p.wingR) / 2 > 16);
+  if (p.wringing) {
+    p.wingL = CW.clamp(p.wingL - 12.5 * dt, 0, 100);
+    p.wingR = CW.clamp(p.wingR - 12.5 * dt, 0, 100);
+    p.wet = 1;
+    p.speed = Math.max(24, p.speed - dt * 7); // rain drag
+  }
   if (p.rollTimer > 0) p.rollTimer -= dt;
   if (p.shakeTimer > 0) p.shakeTimer -= dt;
   if (p.comboTimer > 0) { p.comboTimer -= dt; if (p.comboTimer <= 0) p.combo = 0; }

@@ -46,10 +46,12 @@ CW.AudioLoom = function () {
       const t = ctx.currentTime;
       propOsc.frequency.setTargetAtTime(48 + p.throttle * 74, t, 0.1);
       propGain.gain.setTargetAtTime(flying ? 0.05 + p.throttle * 0.05 : 0, t, 0.15);
-      windGain.gain.setTargetAtTime(flying ? CW.clamp(p.speed / 1600, 0, 0.09) : 0, t, 0.2);
+      windGain.gain.setTargetAtTime(
+        flying ? CW.clamp(p.speed / 1600, 0, 0.09) + (p.wringing ? 0.07 : 0) : 0, t, 0.2);
     },
     ring(combo) { tone(880 + combo * 90, 0.35, 'sine', 0.16); tone(1320 + combo * 90, 0.4, 'sine', 0.08); },
     grown() { tone(523, 0.4, 'triangle', 0.14, 784); },
+    doused() { tone(660, 0.5, 'sine', 0.16, 990); setTimeout(() => tone(880, 0.6, 'sine', 0.14, 1320), 180); },
     boss() { tone(98, 0.7, 'sawtooth', 0.12, 65); },
     splash() { tone(300, 0.8, 'sine', 0.18, 60); },
     landed() { tone(392, 0.5, 'triangle', 0.14); setTimeout(() => tone(587, 0.6, 'triangle', 0.14), 160); },

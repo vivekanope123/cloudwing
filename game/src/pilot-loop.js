@@ -14,6 +14,7 @@ const state = {
   pilot: CW.newPilot(),
   bosses: CW.newBosses(),
   rings: CW.makeRings(),
+  fires: CW.newFires(CW.ROUTES[0]),
   routeIndex: 0, skyIndex: 1,
   doneRoutes: new Set(),
   routeTitle: CW.ROUTES[0].title,
@@ -37,6 +38,7 @@ function startRoute(index) {
   state.pilot = CW.newPilot();
   state.bosses = CW.newBosses();
   state.rings = CW.makeRings();
+  state.fires = CW.newFires(route);
   state.nextRing = 0;
   state.routeRingsStart = 0;
   state.routeTimer = 0;
@@ -47,6 +49,14 @@ function startRoute(index) {
     const b = CW.BOSSES[route.boss];
     state.pilot.x = b.x - 700; state.pilot.z = b.z - 1500; state.pilot.y = b.y - 40;
     state.pilot.wingL = 72; state.pilot.wingR = 72;
+  }
+  if (route.kind === 'rescue') {
+    // Start upwind of the burning village with half-grown wings: one
+    // bank pass to fatten, then wring. The loop is the lesson.
+    const fire = CW.FIRES[route.fire];
+    state.pilot.x = fire.x - 950; state.pilot.z = fire.z - 1200;
+    state.pilot.heading = Math.atan2(fire.x - state.pilot.x, fire.z - state.pilot.z);
+    state.pilot.y = 340; state.pilot.wingL = 58; state.pilot.wingR = 58;
   }
   if (route.kind === 'land' && route.island > 2) {
     const isle = CW.ISLANDS[route.island];
@@ -103,6 +113,17 @@ function judgeRoute(dt) {
       finishRoute(true, 'DOWN AND DRY', 'A landing the harbourmaster applauded, quietly.');
     if (isle.runway === null && p.y < CW.groundHeight(p.x, p.z) + 26 && dist < isle.r && p.speed < 55)
       finishRoute(true, 'DOWN AND DRY', 'No strip, no fuss: a meadow, a parcel, applause.');
+  } else if (route.kind === 'rescue') {
+    const fire = state.fires[route.fire];
+    const dist = Math.round(Math.hypot(p.x - fire.x, p.z - fire.z));
+    state.objective = fire.saved
+      ? fire.name + ' saved — steam over the rooftops'
+      : 'Save ' + fire.name + ': fire ' + Math.round(fire.intensity) + '% · ' + dist +
+        ' m — grow fat wings, hold F over the flames to wring rain';
+    if (fire.saved)
+      finishRoute(true, 'VILLAGE SAVED', 'You spent your own wings as rain. The harbourmaster wept, quietly.');
+    else if (fire.lost)
+      finishRoute(false, 'TOO LATE', fire.name + ' burned. Next time arrive fatter and wring sooner.');
   } else if (route.kind === 'boss') {
     const boss = CW.BOSSES[route.boss];
     state.objective = 'Outfly ' + boss.name + ' for 45 s — ' +
@@ -131,6 +152,7 @@ function readInput() {
     bankRight: !!(k['KeyD'] || k['ArrowRight']),
     climb: !!k['ArrowUp'], dive: !!k['ArrowDown'],
     brake: !!k['Space'], shedL: !!k['KeyZ'], shedR: !!k['KeyX'],
+    wring: !!k['KeyF'],
   };
   if (state.mouse.active && state.screen === 'flying') {
     if (state.mouse.x < 560) input.bankLeft = true;
@@ -141,11 +163,17 @@ function readInput() {
   return input;
 }
 
-// Demo autopilot: chase the next ring, detour through banks when thin.
+// Demo autopilot: chase the next ring, detour through banks when thin,
+// and when a village burns, fatten up then wring rain over the flames.
 function autopilot() {
   const p = state.pilot;
   let target = state.rings[state.nextRing] || { x: 0, z: 3000, y: 380 };
-  if ((p.wingL + p.wingR) / 2 < 52) {
+  let wring = false;
+  const fire = state.fires.find(f => f.lit);
+  if (fire && (p.wingL + p.wingR) / 2 >= 52) {
+    target = { x: fire.x, z: fire.z, y: 330 };
+    wring = Math.hypot(p.x - fire.x, p.z - fire.z) < 400 && p.y < 540;
+  } else if ((p.wingL + p.wingR) / 2 < 52) {
     let best = null, bd = 1e12;
     for (const c of CW.CLOUDS) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
@@ -160,6 +188,7 @@ function autopilot() {
     bankLeft: err < -0.08, bankRight: err > 0.08,
     climb: p.y < target.y - 25, dive: p.y > target.y + 60,
     brake: false, shedL: p.wingL - p.wingR > 26, shedR: p.wingR - p.wingL > 26,
+    wring,
   };
 }
 
@@ -180,6 +209,8 @@ function step(dt) {
   for (const e of events) { CW.say(p, e.text); state.audio.boss(); }
   const ring = CW.stepRings(state.rings, p);
   if (ring) state.audio.ring(p.combo);
+  const fireEvents = CW.stepFires(state.fires, p, dt, CW.SKIES[state.skyIndex], state.routeTimer);
+  for (const e of fireEvents) { CW.say(p, e.text); if (e.doused) state.audio.doused(); else state.audio.boss(); }
   judgeRoute(dt);
   state.audio.update(p, true);
 }
@@ -209,14 +240,23 @@ function stageShot(name) {
   const p = state.pilot;
   state.screen = 'flying';
   if (name === 'wing') {
-    // Cover: bursting out of a bank, left wing grown fat, right wing still
-    // raining itself away, gold ring and Puddlewick ahead.
-    Object.assign(p, { x: 700, z: 900, y: 330, heading: 0.50, speed: 74, throttle: 0.72,
-      bank: -0.30, pitch: 0.22, wingL: 96, wingR: 38, fuel: 82, hull: 94, score: 640,
-      inCloud: false, message: 'LEFT WING GROWN', messageTimer: 9 });
+    // Cover: the new verb happening — both fat cloud wings WRUNG into a
+    // rain curtain over Drizzle Cay's burning village, steam rising
+    // where the water lands, gauges still fat enough to fly home.
+    const fire = CW.FIRES[0];
+    // Offset left of the approach line so the burning village sits
+    // right of the fuselage, under the right wing's rain, uncovered.
+    Object.assign(p, { x: fire.x - 1142, z: fire.z - 1043, y: 330, heading: 0.70, speed: 58,
+      throttle: 0.55, bank: -0.14, pitch: 0.1, wingL: 88, wingR: 84, fuel: 74, hull: 96,
+      score: 1240, inCloud: false, wringing: true,
+      message: 'WRINGING RAIN ON THE FIRE', messageTimer: 9 });
     state.routeIndex = 1; state.routeTitle = CW.ROUTES[1].title;
-    state.objective = 'Thread rings: 1 of 3 — refill wings between them';
-    state.rings[0].taken = true; state.nextRing = 1;
+    state.objective = 'Save Drizzle Cay: fire 62% — hold F over the flames to wring rain';
+    state.fires = CW.newFires(CW.ROUTES[1]);
+    state.fires[0].intensity = 62; state.fires[0].steam = 0.7; state.fires[0].dousing = true;
+    state.nextRing = -1;
+    for (const ring of state.rings) ring.taken = true; // cover is fire, not rings
+    for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
   } else if (name === 'runway') {
     const isle = CW.ISLANDS[2];
     // Offset from the strip centreline so the runway reads beside the nose.
@@ -224,10 +264,11 @@ function stageShot(name) {
       z: isle.z - Math.cos(isle.runway) * 1650 - Math.sin(isle.runway) * 560,
       y: 265, heading: isle.runway - 0.18, speed: 52, throttle: 0.34, bank: 0.08, pitch: -0.3,
       wingL: 58, wingR: 61, fuel: 31, hull: 88, score: 1180, message: '', messageTimer: 0 });
-    state.routeIndex = 2; state.routeTitle = CW.ROUTES[2].title;
+    state.routeIndex = 3; state.routeTitle = CW.ROUTES[3].title;
     state.objective = 'Land on the Cumulus Town strip — 1500 m, slow and level';
+    state.nextRing = -1;
   } else if (name === 'chart') {
-    state.screen = 'chart'; state.routeIndex = 3;
+    state.screen = 'chart'; state.routeIndex = 4;
     state.doneRoutes = new Set([0, 1, 2]);
     Object.assign(p, { x: 900, z: 2400, heading: 0.5 });
   } else if (name === 'storm') {
@@ -235,7 +276,7 @@ function stageShot(name) {
     Object.assign(p, { x: boss.x - 1300, z: boss.z - 1900, y: 505, heading: 0.35, speed: 88,
       throttle: 0.86, bank: 0.38, pitch: 0.1, wingL: 84, wingR: 79, fuel: 57, hull: 76,
       score: 2310, message: 'STORM KING GUST — HOLD HER STEADY', messageTimer: 9 });
-    state.routeIndex = 9; state.routeTitle = CW.ROUTES[9].title;
+    state.routeIndex = 10; state.routeTitle = CW.ROUTES[10].title;
     state.objective = 'Outfly STORM KING for 45 s — 31 s, keep your wings';
     const king = state.bosses[3];
     king.x = boss.x - 500; king.z = boss.z - 700; king.y = 560; king.flash = 0.6;

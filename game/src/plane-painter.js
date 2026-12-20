@@ -4,10 +4,21 @@
 // always tell the same story.
 'use strict';
 
-function cloudWing(ctx, rootX, rootY, dir, mass, t, seed) {
+function cloudWing(ctx, rootX, rootY, dir, mass, t, seed, wringing) {
   const span = 40 + mass * 1.95;               // a full wing reaches ~235px
   const plump = 17 + mass * 0.40;
   const puffs = 8;
+  // Grey-blue belly first, offset low: the wing has an underside, so it
+  // reads as a cloud with volume, not a white sausage.
+  for (let i = puffs - 1; i >= 0; i--) {
+    const f = i / (puffs - 1);
+    const cx = rootX + dir * (12 + f * span);
+    const cy = rootY - Math.sin(f * Math.PI * 0.66) * 34 + f * 22
+      + Math.sin(t * 2.1 + seed + i) * 2.4;
+    const r = plump * (1 - f * 0.46) * (0.88 + 0.24 * ((i * 41 % 10) / 10));
+    ctx.fillStyle = wringing ? 'rgba(122,152,186,0.92)' : 'rgba(168,196,222,0.85)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.42, r * 1.16, r * 0.72, dir * -0.12, 0, Math.PI * 2); ctx.fill();
+  }
   for (let i = puffs - 1; i >= 0; i--) {
     const f = i / (puffs - 1);
     const cx = rootX + dir * (12 + f * span);
@@ -16,10 +27,28 @@ function cloudWing(ctx, rootX, rootY, dir, mass, t, seed) {
     const r = plump * (1 - f * 0.46) * (0.88 + 0.24 * ((i * 41 % 10) / 10));
     const g = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.45, r * 0.12, cx, cy, r);
     g.addColorStop(0, 'rgba(255,255,255,0.99)');
-    g.addColorStop(0.72, 'rgba(246,251,255,0.97)');
+    g.addColorStop(0.72, wringing ? 'rgba(226,238,250,0.97)' : 'rgba(246,251,255,0.97)');
     g.addColorStop(1, 'rgba(214,232,246,0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.22, r * 0.86, dir * -0.12, 0, Math.PI * 2); ctx.fill();
+  }
+  // WRINGING: the whole wing rains at once — a dense blue curtain
+  // falling from every puff, thick enough to read at thumbnail size.
+  if (wringing) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const f = ((i * 53) % 100) / 100;
+      const dx = rootX + dir * (16 + f * span * 0.96);
+      const top = rootY + 14 - Math.sin(f * Math.PI * 0.66) * 26 + f * 20;
+      const fall = (i * 97 + Math.floor(t * 620)) % 190;
+      ctx.strokeStyle = 'rgba(120,190,240,' + (0.95 - fall / 260) + ')';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(dx, top + fall);
+      ctx.lineTo(dx - 5, top + fall + 30);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
   // A dissolving wing rains itself away in plain sight.
   if (mass < 55) {
@@ -71,8 +100,8 @@ CW.drawAircraft = function (ctx, p, t) {
   ctx.closePath(); ctx.fill();
 
   // The wings themselves — the whole point of the aeroplane.
-  cloudWing(ctx, cx - 24, cy + 6, -1, p.wingL, t, 1.3);
-  cloudWing(ctx, cx + 24, cy + 6, 1, p.wingR, t, 4.1);
+  cloudWing(ctx, cx - 24, cy + 6, -1, p.wingL, t, 1.3, p.wringing);
+  cloudWing(ctx, cx + 24, cy + 6, 1, p.wingR, t, 4.1, p.wringing);
 
   // Fuselage: teardrop body, brass spine, canvas belly shading.
   const body = ctx.createLinearGradient(cx - 44, cy, cx + 44, cy);
