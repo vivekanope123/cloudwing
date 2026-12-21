@@ -186,14 +186,19 @@ CW.drawFires = function (ctx, p, state, t) {
     glow.addColorStop(1, 'rgba(255,140,50,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(at.x, at.y - s * 0.3, s * 2.1, 0, Math.PI * 2); ctx.fill();
-    // Smoke column: grey puffs rising and drifting east.
-    for (let i = 0; i < 9; i++) {
-      const rise = ((t * 30 + i * 27) % 243);
-      const sx = at.x + rise * 0.30 + Math.sin(t * 1.3 + i * 2.1) * s * 0.06;
-      const sy = at.y - s * 0.85 - rise * at.scale * 1.55;
-      const sr = s * (0.13 + rise / 620);
-      ctx.fillStyle = 'rgba(74,80,88,' + (0.34 - rise / 820) + ')';
-      ctx.beginPath(); ctx.ellipse(sx, sy, sr * 1.3, sr * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+    // Smoke column: uneven grey billows rising, leaning and tearing
+    // downwind — every puff a different size, never a clone stack.
+    for (let i = 0; i < 11; i++) {
+      const rise = ((t * (24 + (i % 4) * 7) + i * 41) % 260);
+      const jitter = ((i * 53) % 10) / 10 - 0.5;
+      const sx = at.x + rise * (0.22 + jitter * 0.16) + Math.sin(t * 1.1 + i * 2.7) * s * 0.11;
+      const sy = at.y - s * 0.85 - rise * at.scale * (1.25 + jitter * 0.5);
+      const sr = s * (0.10 + rise / 540) * (0.72 + ((i * 37) % 10) / 14);
+      ctx.fillStyle = 'rgba(74,80,88,' + Math.max(0.05, 0.32 - rise / 780 + jitter * 0.08) + ')';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, sr * (1.15 + jitter * 0.5), sr * (0.78 - jitter * 0.25),
+        jitter * 0.5, 0, Math.PI * 2);
+      ctx.fill();
     }
     // Flames: three nested flickering teardrops per hearth, five hearths.
     for (let h = 0; h < 5; h++) {
@@ -293,6 +298,7 @@ CW.drawWorld = function (ctx, p, state, t) {
   for (const island of far) CW.drawIsland(ctx, p, island);
   CW.drawHarbour(ctx, p, t);
   CW.drawFires(ctx, p, state, t);
+  CW.drawBeacons(ctx, p, state, t);
 
   // Rain shafts: grey anvil, translucent curtain, falling streaks.
   for (const rain of CW.RAIN) {
@@ -344,6 +350,105 @@ CW.drawWorld = function (ctx, p, state, t) {
   CW.drawBosses(ctx, p, state, t); // bosses in front of banks, never buried
 };
 
+// Beacon towers on the shores: dark lamp and a ⚡ call while unlit,
+// a sweeping beam once thunder has relit them. The strike target must
+// read from a long way out, so the lamp flares as you close in.
+CW.drawBeacons = function (ctx, p, state, t) {
+  for (const beacon of state.beacons || []) {
+    const ground = CW.groundHeight(beacon.x, beacon.z);
+    const at = CW.project(p, beacon.x, ground, beacon.z);
+    if (!at || at.forward > 13000) continue;
+    const s = CW.clamp(150 * at.scale, 7, 130);
+    const lampY = at.y - s;
+    if (beacon.lit) {
+      const beamA = t * 0.7 + beacon.index * 1.9;
+      const beam = ctx.createLinearGradient(at.x, lampY,
+        at.x + Math.cos(beamA) * s * 8, lampY + Math.sin(beamA) * s * 1.7);
+      beam.addColorStop(0, 'rgba(255,240,190,0.55)');
+      beam.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(at.x, lampY);
+      ctx.lineTo(at.x + Math.cos(beamA) * s * 8, lampY + Math.sin(beamA) * s * 1.7 - s * 0.6);
+      ctx.lineTo(at.x + Math.cos(beamA) * s * 8, lampY + Math.sin(beamA) * s * 1.7 + s * 0.6);
+      ctx.closePath(); ctx.fill();
+      const glow = ctx.createRadialGradient(at.x, lampY, 2, at.x, lampY, s * 0.85);
+      glow.addColorStop(0, 'rgba(255,226,150,0.95)');
+      glow.addColorStop(1, 'rgba(255,226,150,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(at.x, lampY, s * 0.85, 0, Math.PI * 2); ctx.fill();
+    }
+    if (beacon.flash > 0) {
+      ctx.strokeStyle = 'rgba(255,215,106,' + Math.min(1, beacon.flash) + ')';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(at.x, lampY, s * (0.5 + (1.4 - beacon.flash) * 0.8), 0, Math.PI * 2); ctx.stroke();
+    }
+    // Tapered stone tower, red band, lamp room.
+    ctx.fillStyle = '#e8ddc4';
+    ctx.beginPath();
+    ctx.moveTo(at.x - s * 0.20, at.y); ctx.lineTo(at.x - s * 0.12, lampY + s * 0.10);
+    ctx.lineTo(at.x + s * 0.12, lampY + s * 0.10); ctx.lineTo(at.x + s * 0.20, at.y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c2503c';
+    ctx.fillRect(at.x - s * 0.165, at.y - s * 0.58, s * 0.33, s * 0.20);
+    ctx.fillStyle = '#3a4149';
+    ctx.fillRect(at.x - s * 0.17, lampY - s * 0.06, s * 0.34, s * 0.16);
+    ctx.fillStyle = beacon.lit ? '#ffe9a8' : '#5a6672';
+    ctx.beginPath(); ctx.arc(at.x, lampY + s * 0.02, Math.max(2.5, s * 0.11), 0, Math.PI * 2); ctx.fill();
+    if (at.forward < 2100) {
+      ctx.font = '700 15px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = beacon.lit ? '#7a5410' : '#8a5a10';
+      ctx.fillText(beacon.lit ? '✦ ' + beacon.name.toUpperCase() + ' BEACON LIT'
+        : '⚡ DARK BEACON — CHARGE, THEN G', at.x, lampY - s * 0.28);
+    }
+  }
+};
+
+// The bolt itself: a jagged, branching crack from wingtip to target,
+// drawn over the aircraft so the verb can never hide behind her.
+CW.drawBolt = function (ctx, p, t) {
+  if (!p.bolt) return;
+  const at = CW.project(p, p.bolt.x, p.bolt.y, p.bolt.z);
+  if (!at) return;
+  const mass = p.bolt.side > 0 ? p.wingR : p.wingL;
+  const ox = 640 + p.bolt.side * (30 + (40 + mass * 1.95) * 0.88);
+  const oy = 462;
+  const alpha = Math.min(1, p.bolt.timer / 0.4);
+  const segs = 10, pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    // Hard alternating zigzag, re-rolled fast: lightning, not string.
+    const jag = i === 0 || i === segs ? 0
+      : (i % 2 ? 1 : -1) * (16 + ((i * 37 + Math.floor(t * 18) * 13) % 20)) * Math.sin(f * Math.PI);
+    pts.push([ox + (at.x - ox) * f + jag, oy + (at.y - oy) * f + jag * 0.3]);
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [width, style] of [[13, 'rgba(214,130,10,' + 0.55 * alpha + ')'],
+      [7, 'rgba(255,190,50,' + 0.95 * alpha + ')'],
+      [3.2, 'rgba(255,246,214,' + alpha + ')']]) {
+    ctx.strokeStyle = style; ctx.lineWidth = width;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+  }
+  // Two forked branches off the main crack.
+  ctx.strokeStyle = 'rgba(255,205,80,' + 0.9 * alpha + ')'; ctx.lineWidth = 3.4;
+  for (const [from, dx, dy] of [[3, -58, 74], [6, 66, 58]]) {
+    const [bx, by] = pts[from];
+    ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.lineTo(bx + dx * 0.55, by + dy * 0.5);
+    ctx.lineTo(bx + dx, by + dy);
+    ctx.stroke();
+  }
+  const burst = ctx.createRadialGradient(at.x, at.y, 2, at.x, at.y, 74);
+  burst.addColorStop(0, 'rgba(255,244,205,' + 0.95 * alpha + ')');
+  burst.addColorStop(0.35, 'rgba(255,200,80,' + 0.5 * alpha + ')');
+  burst.addColorStop(1, 'rgba(255,200,80,0)');
+  ctx.fillStyle = burst;
+  ctx.beginPath(); ctx.arc(at.x, at.y, 74, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'butt';
+};
+
 CW.drawBosses = function (ctx, p, state, t) {
   for (const boss of state.bosses) {
     const at = CW.project(p, boss.x, boss.y, boss.z);
@@ -364,10 +469,18 @@ CW.drawBosses = function (ctx, p, state, t) {
     ctx.fillStyle = '#ffd76a'; // eyes
     ctx.beginPath(); ctx.arc(at.x - s * 0.14, at.y - s * 0.05, Math.max(1.6, s * 0.045), 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(at.x + s * 0.14, at.y - s * 0.05, Math.max(1.6, s * 0.045), 0, Math.PI * 2); ctx.fill();
-    if (boss.flash > 0) {
-      ctx.strokeStyle = 'rgba(255,215,106,' + boss.flash + ')';
+    if (boss.flash > 0 && !(boss.stun > 0)) {
+      ctx.strokeStyle = 'rgba(255,215,106,' + boss.flash * 0.8 + ')';
       ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(at.x, at.y, s * 1.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(at.x, at.y, s * 0.85, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (boss.stun > 0) { // thunder-struck stars circling the crown
+      ctx.fillStyle = '#ffd76a'; ctx.font = '700 ' + Math.max(13, s * 0.24) + 'px Georgia, serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 4; i++) {
+        const a = t * 3.4 + i * Math.PI / 2;
+        ctx.fillText('✦', at.x + Math.cos(a) * s * 0.55, at.y - s * 0.52 + Math.sin(a) * s * 0.14);
+      }
     }
     if (at.forward < 2400) {
       ctx.font = '700 16px Georgia, serif'; ctx.textAlign = 'center';

@@ -18,8 +18,14 @@ tank with lift. Hold **F** over the flames to **wring both wings into a
 rain curtain**: the fire dies in steam, your gauges fall, and you limp
 home on whatever weather you have left. Arrive fat, leave barely flying.
 
-**14 routes, 7 islands, 6 village fires, 5 weather bosses, 5 runways,
-3 skies.**
+Fat wings crackle, too. Banks and rain shafts charge them with thunder —
+amber arcs crawling puff to puff — and **G** looses it: one jagged bolt
+that **relights a dark beacon** (six shores have gone dark) or **stuns a
+weather boss** mid-verb, stars circling its crown. Rain and thunder,
+posted by hand.
+
+**16 routes, 7 islands, 6 village fires, 6 dark beacons, 5 weather
+bosses, 5 runways, 3 skies.**
 
 A complete flight game in static files: no build step, no network, no assets.
 Open `game/index.html` in desktop Chrome, or run `node serve.ts` and visit the
@@ -39,6 +45,12 @@ every sound is synthesised with WebAudio.
   steam rises, score ticks — and your lift drains with every second, so
   the rescue is a budget, not a button. Fires spread while you dawdle;
   at 100% the village is lost.
+- **Strike** — thunder gathers where the mass is: fat wings in a bank
+  charge slowly, a rain shaft charges fast while it dissolves you. At
+  40 charge the ⚡ STORM gauge ticks ready and G throws a bolt at the
+  nearest worthy target — a dark beacon relit (+500, beam sweeping
+  again) or a boss stunned six seconds (+300). It costs charge and a
+  little of both wings: weather, spent on purpose.
 - **Stall honestly** — lift needs speed *and* wing mass. Miss either and the
   nose drops, whatever the stick says. Dive, or find a cloud, fast.
 
@@ -46,11 +58,12 @@ every sound is synthesised with WebAudio.
 
 Seven islands from Puddlewick to the Dry Throne, five with runway strips
 where fuel and hull are restored, a lighthouse sweeping Puddlewick harbour,
-sailboats and gulls on the water. Fourteen routes mix ring-threading,
-wing-growing, fire rescues, high climbs, gentle landings and boss
-outflights; on any route a village fire can kindle and call you away.
-The chart screen (M) is the map: every bank, rain shaft, runway, boss and
-fire plotted, with the route list and sky choice beside it.
+six dark beacons waiting for thunder, sailboats and gulls on the water.
+Sixteen routes mix ring-threading, wing-growing, fire rescues, beacon
+relightings, high climbs, gentle landings, boss outflights and one
+thunder strike; on any route a village fire can kindle and call you away.
+The chart screen (M) is the map: every bank, rain shaft, runway, boss,
+fire and beacon plotted, with the route list and sky choice beside it.
 
 Five weather bosses each aim one verb at your wings: the Rain Crow steals a
 wingful, the Sun Shepherd evaporates whichever wing his beam touches, Hail
@@ -68,6 +81,7 @@ boss temper together.
 | ← → or A / D | bank (mouse steers too) |
 | ↑ / ↓ | climb / dive |
 | F (hold) | **wring both wings into rain** — douse village fires |
+| G | **strike thunder** — relight beacons, stun bosses (needs ⚡ 40) |
 | Q / E | barrel roll — shakes the wings dry |
 | Z / X | shed left / right wing |
 | SPACE | brake |

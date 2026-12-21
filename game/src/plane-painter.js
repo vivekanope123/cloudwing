@@ -4,7 +4,7 @@
 // always tell the same story.
 'use strict';
 
-function cloudWing(ctx, rootX, rootY, dir, mass, t, seed, wringing) {
+function cloudWing(ctx, rootX, rootY, dir, mass, t, seed, wringing, charge) {
   const span = 40 + mass * 1.95;               // a full wing reaches ~235px
   const plump = 17 + mass * 0.40;
   const puffs = 8;
@@ -16,7 +16,9 @@ function cloudWing(ctx, rootX, rootY, dir, mass, t, seed, wringing) {
     const cy = rootY - Math.sin(f * Math.PI * 0.66) * 34 + f * 22
       + Math.sin(t * 2.1 + seed + i) * 2.4;
     const r = plump * (1 - f * 0.46) * (0.88 + 0.24 * ((i * 41 % 10) / 10));
-    ctx.fillStyle = wringing ? 'rgba(122,152,186,0.92)' : 'rgba(168,196,222,0.85)';
+    // A thunder-charged wing's belly glows amber-grey, storm-lit.
+    ctx.fillStyle = wringing ? 'rgba(104,138,180,0.95)'
+      : charge > 55 ? 'rgba(196,170,140,0.92)' : 'rgba(168,196,222,0.85)';
     ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.42, r * 1.16, r * 0.72, dir * -0.12, 0, Math.PI * 2); ctx.fill();
   }
   for (let i = puffs - 1; i >= 0; i--) {
@@ -35,17 +37,39 @@ function cloudWing(ctx, rootX, rootY, dir, mass, t, seed, wringing) {
   // WRINGING: the whole wing rains at once — a dense blue curtain
   // falling from every puff, thick enough to read at thumbnail size.
   if (wringing) {
+    // Deep-blue, dense and long: the curtain must read at thumbnail
+    // size against green island and orange flame alike.
     ctx.lineCap = 'round';
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 78; i++) {
       const f = ((i * 53) % 100) / 100;
-      const dx = rootX + dir * (16 + f * span * 0.96);
-      const top = rootY + 14 - Math.sin(f * Math.PI * 0.66) * 26 + f * 20;
-      const fall = (i * 97 + Math.floor(t * 620)) % 190;
-      ctx.strokeStyle = 'rgba(120,190,240,' + (0.95 - fall / 260) + ')';
-      ctx.lineWidth = 3.4;
+      const dx = rootX + dir * (14 + f * span * 0.98);
+      const top = rootY + 16 - Math.sin(f * Math.PI * 0.66) * 26 + f * 20;
+      const fall = (i * 97 + Math.floor(t * 700)) % 235;
+      ctx.strokeStyle = 'rgba(44,128,220,' + (0.98 - fall / 300) + ')';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.moveTo(dx, top + fall);
-      ctx.lineTo(dx - 5, top + fall + 30);
+      ctx.lineTo(dx - 6, top + fall + 38);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  // Stored thunder crackles between the puffs, brighter as charge
+  // climbs past the strike threshold — the gauge, worn on the wing.
+  if (charge > 16) {
+    const arcs = Math.round(charge / 14);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < arcs; i++) {
+      const f = ((i * 61 + Math.floor(t * 9) * 29) % 90) / 100;
+      const ax = rootX + dir * (24 + f * span * 0.9);
+      const ay = rootY - Math.sin(f * Math.PI * 0.66) * 30 + f * 18;
+      ctx.strokeStyle = 'rgba(255,205,80,' + (0.45 + charge / 160) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax + dir * 16, ay + 9);
+      ctx.lineTo(ax + dir * 9, ay + 17);
+      ctx.lineTo(ax + dir * 27, ay + 27);
       ctx.stroke();
     }
     ctx.lineCap = 'butt';
@@ -100,8 +124,8 @@ CW.drawAircraft = function (ctx, p, t) {
   ctx.closePath(); ctx.fill();
 
   // The wings themselves — the whole point of the aeroplane.
-  cloudWing(ctx, cx - 24, cy + 6, -1, p.wingL, t, 1.3, p.wringing);
-  cloudWing(ctx, cx + 24, cy + 6, 1, p.wingR, t, 4.1, p.wringing);
+  cloudWing(ctx, cx - 24, cy + 6, -1, p.wingL, t, 1.3, p.wringing, p.charge || 0);
+  cloudWing(ctx, cx + 24, cy + 6, 1, p.wingR, t, 4.1, p.wringing, p.charge || 0);
 
   // Fuselage: teardrop body, brass spine, canvas belly shading.
   const body = ctx.createLinearGradient(cx - 44, cy, cx + 44, cy);

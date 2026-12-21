@@ -75,7 +75,7 @@ function wingGauge(ctx, x, mass, label, flip) {
   }
   ctx.textAlign = 'center';
   ctx.font = '11px Georgia, serif'; ctx.fillStyle = 'rgba(220,238,250,0.8)';
-  ctx.fillText(flip ? 'X sheds · F wrings rain' : 'Z sheds · F wrings rain', x + 119, 688);
+  ctx.fillText(flip ? 'X shed · F rain · G thunder' : 'Z shed · F rain · G thunder', x + 119, 688);
 }
 
 CW.drawInstruments = function (ctx, p, state) {
@@ -85,17 +85,24 @@ CW.drawInstruments = function (ctx, p, state) {
   wingGauge(ctx, 128, p.wingL, '◀ LEFT WING', false);
   wingGauge(ctx, 914, p.wingR, 'RIGHT WING ▶', true);
 
-  // Fuel and hull as two slim brass bars under the compass.
-  plate(ctx, 470, 86, 340, 40);
+  // Fuel, hull and stored thunder as three slim brass bars.
+  plate(ctx, 470, 86, 340, 56);
   ctx.textAlign = 'left'; ctx.font = '700 12px Georgia, serif';
-  ctx.fillStyle = '#e8b877'; ctx.fillText('FUEL', 484, 104);
-  ctx.fillText('HULL', 484, 120);
+  ctx.fillStyle = '#e8b877'; ctx.fillText('FUEL', 484, 102);
+  ctx.fillText('HULL', 484, 116);
+  ctx.fillStyle = (p.charge || 0) >= 40 ? '#ffd76a' : '#e8b877';
+  ctx.fillText('⚡ STORM', 484, 132);
   ctx.fillStyle = 'rgba(160,190,215,0.35)';
-  ctx.fillRect(532, 94, 140, 8); ctx.fillRect(532, 110, 140, 8);
+  ctx.fillRect(552, 94, 120, 8); ctx.fillRect(552, 108, 120, 8); ctx.fillRect(552, 124, 120, 8);
   ctx.fillStyle = p.fuel < 22 ? '#ff8a5c' : '#ffd76a';
-  ctx.fillRect(532, 94, 140 * p.fuel / 100, 8);
+  ctx.fillRect(552, 94, 120 * p.fuel / 100, 8);
   ctx.fillStyle = p.hull < 30 ? '#ff8a5c' : '#8fd0a0';
-  ctx.fillRect(532, 110, 140 * p.hull / 100, 8);
+  ctx.fillRect(552, 108, 120 * p.hull / 100, 8);
+  // Thunder bar with the strike threshold ticked at 40.
+  ctx.fillStyle = (p.charge || 0) >= 40 ? '#ffcf4d' : '#c9a24d';
+  ctx.fillRect(552, 124, 120 * (p.charge || 0) / 100, 8);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(552 + 120 * 0.4 - 1, 122, 2, 12);
   ctx.fillStyle = '#fdf3d8'; ctx.font = '700 14px Georgia, serif';
   ctx.fillText('SCORE ' + p.score, 688, 112);
 

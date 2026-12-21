@@ -45,10 +45,25 @@ CW.FIRES = [
   { island: 6, name: 'The Dry Throne', x: -680, z: 10420 },
 ];
 
-// Fourteen routes. kind: rings | land | grow | climb | boss | rescue.
+// Six dark beacons, one on every shore but Puddlewick (whose lighthouse
+// still burns). Fat wings store thunder: charge them in banks and rain
+// shafts, then press G to STRIKE — a bolt that relights a beacon, stuns
+// a weather boss, or cracks harmlessly into the sea. x/z on the shore.
+CW.BEACONS = [
+  { island: 1, name: 'Drizzle Cay',   x: 2850,  z: 1500 },
+  { island: 2, name: 'Cumulus Town',  x: -1750, z: 2950 },
+  { island: 3, name: 'Rainshadow',    x: 4550,  z: 4300 },
+  { island: 4, name: 'Fogmother',     x: -3050, z: 5850 },
+  { island: 5, name: 'Hailstone',     x: 2150,  z: 7350 },
+  { island: 6, name: 'The Dry Throne', x: -250, z: 9800 },
+];
+
+// Sixteen routes. kind: rings | land | grow | climb | boss | rescue |
+// beacon | thunder.
 CW.ROUTES = [
   { title: 'First Wings',      kind: 'grow',  need: 80,  brief: 'Grow both wings past 80 in the bank ahead.' },
   { title: 'Drizzle Cay Fire', kind: 'rescue', fire: 0,  brief: 'The village is burning. Grow fat wings, then hold F to wring rain on the fire.' },
+  { title: 'The Dark Beacon',  kind: 'beacon', beacon: 0, brief: 'Charge thunder in the rain shaft, then press G to strike the Drizzle Cay beacon alight.' },
   { title: 'Puddlewick Post',  kind: 'rings', need: 3,   brief: 'Thread three gold rings toward Drizzle Cay.' },
   { title: 'Wet Landing',      kind: 'land',  island: 2, brief: 'Land at Cumulus Town, gently, wings and all.' },
   { title: 'The Rain Crow',    kind: 'boss',  boss: 0,   brief: 'Outfly the Rain Crow. It eats wings.' },
@@ -61,6 +76,7 @@ CW.ROUTES = [
   { title: 'The Long Wet',     kind: 'rings', need: 7,   brief: 'Seven rings the length of the archipelago.' },
   { title: 'Rainshadow Burning', kind: 'rescue', fire: 3, brief: 'Rainshadow village is alight and the shafts are far. Carry the rain yourself.' },
   { title: 'Dry Throne',       kind: 'land',  island: 6, brief: 'Land on the Dry Throne with wings still on.' },
+  { title: 'Thunder Post',     kind: 'thunder', boss: 0, brief: 'Charge your wings crackling, then press G and strike a weather boss with thunder.' },
 ];
 
 // Five weather bosses, each with one verb aimed at your wings.
@@ -85,6 +101,7 @@ CW.COUNTS = {
   clouds: CW.CLOUDS.length,
   routes: CW.ROUTES.length,
   fires: CW.FIRES.length,
+  beacons: CW.BEACONS.length,
   bosses: CW.BOSSES.length,
   skies: CW.SKIES.length,
 };

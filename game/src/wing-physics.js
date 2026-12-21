@@ -15,6 +15,8 @@ CW.newPilot = function () {
     rollTimer: 0, rollDir: 1, shakeTimer: 0,
     score: 0, ringsThreaded: 0, combo: 0, comboTimer: 0,
     firesDoused: 0, wringing: false,
+    charge: 0, beaconsLit: 0, bossStrikes: 0, strikes: 0,
+    bolt: null, strikeCd: 0,
     wet: 0, sunburn: 0, message: '', messageTimer: 0,
   };
 };
@@ -83,6 +85,8 @@ CW.stepFlight = function (p, input, dt, sky) {
     if (beforeL < 80 && p.wingL >= 80) CW.say(p, 'LEFT WING GROWN');
     if (beforeR < 80 && p.wingR >= 80) CW.say(p, 'RIGHT WING GROWN');
     p.wet = Math.min(1, p.wet + dt * 1.6);
+    // Fat wings in a bank crackle: thunder gathers where the mass is.
+    p.charge = CW.clamp(p.charge + CW.clamp((avgWing - 55) / 3, 0, 14) * dt, 0, 100);
   } else {
     p.wet = Math.max(0, p.wet - dt * 0.5);
     // Clear high sun drinks the wings slowly; low grey air spares them.
@@ -96,8 +100,18 @@ CW.stepFlight = function (p, input, dt, sky) {
     p.wingL = CW.clamp(p.wingL - bite, 0, 100);
     p.wingR = CW.clamp(p.wingR - bite, 0, 100);
     p.wet = 1;
+    // Rain shafts dissolve the wings but charge them fast — the storm
+    // pays in thunder what it takes in lift.
+    p.charge = CW.clamp(p.charge + 30 * dt, 0, 100);
     if (avgWing > 30 && (p.wingL + p.wingR) / 2 <= 30) CW.say(p, 'RAIN IS EATING YOUR WINGS');
   }
+  if (!wx.inCloud && !wx.inRain && p.y > 520)
+    p.charge = Math.max(0, p.charge - 1.4 * dt); // clear sun leaks charge
+  if (p.charge >= 40 && (p.chargeWas || 0) < 40 && p.airborne)
+    CW.say(p, '⚡ THUNDER READY — G TO STRIKE');
+  p.chargeWas = p.charge;
+  if (p.strikeCd > 0) p.strikeCd -= dt;
+  if (p.bolt) { p.bolt.timer -= dt; if (p.bolt.timer <= 0) p.bolt = null; }
 
   // Shed a wing on purpose: the only cure for a lopsided sky.
   if (input.shedL) p.wingL = CW.clamp(p.wingL - 34 * dt, 0, 100);

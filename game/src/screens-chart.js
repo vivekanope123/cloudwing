@@ -22,8 +22,9 @@ CW.drawChart = function (ctx, state, t) {
   ctx.fillStyle = '#5d4520'; ctx.textAlign = 'left';
   ctx.font = '700 19px Georgia, serif';
   ctx.fillText('THE WET ARCHIPELAGO — POST CHART', 84, 152);
-  ctx.font = '14px Georgia, serif';
-  ctx.fillText('☁ banks grow wings  ☂ shafts dissolve  ✦ bosses  ▲ fires', 84, 174);
+  ctx.font = '13px Georgia, serif';
+  ctx.fillText('☁ banks grow · ☂ shafts charge', 84, 172);
+  ctx.fillText('▲ fires · ⚡ beacons · ✦ bosses', 84, 190);
 
   for (const rain of CW.RAIN) {
     const at = chartPoint(rain.x, rain.z);
@@ -69,6 +70,11 @@ CW.drawChart = function (ctx, state, t) {
     ctx.fillStyle = boss.colour; ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText('✦', at.x, at.y - 8);
   }
+  for (const beacon of CW.BEACONS) {
+    const at = chartPoint(beacon.x, beacon.z);
+    ctx.fillStyle = '#8a5a10'; ctx.font = '700 15px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText('⚡', at.x, at.y + 4);
+  }
   // The little aeroplane that is you, wings and all, on the chart.
   const me = chartPoint(state.pilot.x, state.pilot.z);
   ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(state.pilot.heading);
@@ -86,17 +92,17 @@ CW.drawChart = function (ctx, state, t) {
   ctx.fillText('CLOUDWING', 736, 96);
   ctx.font = 'italic 21px Georgia, serif'; ctx.fillStyle = '#fdf3d8';
   ctx.fillText('Your wings are weather. Grow them,', 740, 128);
-  ctx.fillText('wring them into rain, save the villages.', 740, 154);
+  ctx.fillText('wring rain, loose thunder, save villages.', 740, 154);
   ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#ffd76a';
   ctx.fillText('POST ROUTES  (↑↓ choose · ENTER fly)', 740, 192);
   CW.ROUTES.forEach((route, i) => {
-    const y = 214 + i * 24;
+    const y = 212 + i * 21.5;
     const chosen = i === state.routeIndex;
     if (chosen) {
       ctx.fillStyle = 'rgba(16,42,58,0.72)';
-      ctx.beginPath(); ctx.roundRect(730, y - 19, 500, 26, 7); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(730, y - 17, 500, 24, 7); ctx.fill();
     }
-    ctx.font = (chosen ? '700 ' : '') + '16px Georgia, serif';
+    ctx.font = (chosen ? '700 ' : '') + '15px Georgia, serif';
     ctx.fillStyle = state.doneRoutes.has(i) ? '#9fd8a8' : (chosen ? '#ffffff' : 'rgba(234,244,251,0.88)');
     ctx.fillText((state.doneRoutes.has(i) ? '✓ ' : '· ') + (i + 1) + '. ' + route.title, 744, y);
     ctx.textAlign = 'right';
@@ -109,11 +115,13 @@ CW.drawChart = function (ctx, state, t) {
   ctx.font = '700 17px Georgia, serif'; ctx.fillStyle = '#ffd76a';
   ctx.fillText('SKY: ' + sky.name + ' — ' + sky.note + '   (←→ change)', 740, 556);
   ctx.font = '15px Georgia, serif'; ctx.fillStyle = '#eaf4fb';
+  const c = CW.COUNTS;
   const lines = [
     'W/S throttle · ←→/A,D bank · ↑↓ climb & dive',
-    'F WRING wings into rain · Q/E roll · Z/X shed · SPACE brake',
+    'F WRING rain · G STRIKE thunder · Q/E roll · Z/X shed',
     'Mouse steers too. M chart · P pause · R restart',
-    '14 routes · 7 islands · 6 village fires · 5 bosses · 5 runways',
+    c.routes + ' routes · ' + c.islands + ' islands · ' + c.fires + ' fires · ' +
+      c.beacons + ' dark beacons · ' + c.bosses + ' bosses',
   ];
   lines.forEach((line, i) => ctx.fillText(line, 740, 584 + i * 23));
   if (Math.sin(t * 2.4) > -0.2) {
@@ -140,18 +148,20 @@ CW.drawDebrief = function (ctx, state) {
     ['Score', String(p.score)],
     ['Rings threaded', String(p.ringsThreaded)],
     ['Fires doused', String(p.firesDoused)],
+    ['Beacons relit', String(p.beaconsLit || 0) + ' of ' + CW.BEACONS.length],
+    ['Bosses thunder-struck', String(p.bossStrikes || 0)],
     ['Wings remaining', Math.round(p.wingL) + ' / ' + Math.round(p.wingR)],
     ['Fuel · Hull', Math.round(p.fuel) + ' · ' + Math.round(p.hull)],
     ['Routes delivered', state.doneRoutes.size + ' of ' + CW.ROUTES.length],
   ];
   rows.forEach(([k, v], i) => {
-    ctx.textAlign = 'left'; ctx.fillText(k, 440, 306 + i * 32);
+    ctx.textAlign = 'left'; ctx.fillText(k, 440, 294 + i * 27);
     ctx.textAlign = 'right'; ctx.font = '700 18px Georgia, serif';
-    ctx.fillText(v, 840, 306 + i * 32);
+    ctx.fillText(v, 840, 294 + i * 27);
     ctx.font = '18px Georgia, serif';
   });
   ctx.textAlign = 'center'; ctx.font = '700 18px Georgia, serif'; ctx.fillStyle = '#7a5410';
-  ctx.fillText('ENTER chart · R fly it again', 640, 542);
+  ctx.fillText('ENTER chart · R fly it again', 640, 550);
 };
 
 CW.drawPause = function (ctx) {

@@ -6,7 +6,7 @@
 CW.newBosses = function () {
   return CW.BOSSES.map((b, i) => ({
     ...b, homeX: b.x, homeZ: b.z, phase: i * 1.7, cooldown: 4 + i,
-    mood: 'circling', flash: 0,
+    mood: 'circling', flash: 0, stun: 0,
   }));
 };
 
@@ -22,6 +22,10 @@ CW.stepBosses = function (bosses, p, dt, sky, routeBoss) {
     b.y = CW.clamp(b.y, 240, 760);
     if (b.flash > 0) b.flash -= dt;
     if (b.cooldown > 0) b.cooldown -= dt;
+    if (b.stun > 0) { // thunder-struck: reels in circles, verb silenced
+      b.stun -= dt; b.mood = 'stunned'; b.y = CW.clamp(b.y - dt * 26, 240, 760);
+      continue;
+    }
 
     const dist = Math.hypot(p.x - b.x, p.z - b.z);
     const reach = active ? 950 : 620;
@@ -130,4 +134,53 @@ CW.stepFires = function (fires, p, dt, sky, routeTimer) {
     }
   }
   return events;
+};
+
+// Dark beacons and the STRIKE verb (G). Charge gathers in fat wings in
+// banks and fast in rain shafts; a strike costs 40 charge and a little
+// wing mass off both sides, and the bolt seeks the nearest worthy
+// target in reach: a dark beacon (relight it, +500, its beam sweeps
+// again) or a weather boss (stun it six seconds, +300). With nothing
+// in reach the thunder cracks into the sea ahead — weather, spent.
+CW.newBeacons = function () {
+  return CW.BEACONS.map((b, i) => ({ ...b, index: i, lit: false, flash: 0 }));
+};
+
+CW.stepThunder = function (state, input, dt) {
+  const p = state.pilot;
+  for (const beacon of state.beacons) if (beacon.flash > 0) beacon.flash -= dt;
+  if (!input.strike || p.crashed || p.landed || p.strikeCd > 0) return [];
+  if (p.charge < 40) {
+    p.strikeCd = 0.9;
+    return [{ text: 'NOT CHARGED — FATTEN WINGS IN A BANK, OR BRAVE A RAIN SHAFT', fizzle: true }];
+  }
+  let target = null, targetDist = 1150;
+  for (const beacon of state.beacons) {
+    if (beacon.lit) continue;
+    const d = Math.hypot(p.x - beacon.x, p.z - beacon.z);
+    if (d < targetDist) { targetDist = d; target = { kind: 'beacon', beacon, x: beacon.x, y: 120, z: beacon.z }; }
+  }
+  for (const boss of state.bosses) {
+    const d = Math.hypot(p.x - boss.x, p.z - boss.z);
+    if (d < targetDist) { targetDist = d; target = { kind: 'boss', boss, x: boss.x, y: boss.y, z: boss.z }; }
+  }
+  if (!target) target = { kind: 'sea', x: p.x + Math.sin(p.heading) * 520, y: 0, z: p.z + Math.cos(p.heading) * 520 };
+  p.charge -= 40; p.chargeWas = p.charge;
+  p.wingL = CW.clamp(p.wingL - 5, 0, 100);
+  p.wingR = CW.clamp(p.wingR - 5, 0, 100);
+  p.strikeCd = 1.2; p.strikes += 1; p.shakeTimer = Math.max(p.shakeTimer, 0.35);
+  const right = (target.x - p.x) * Math.cos(p.heading) - (target.z - p.z) * Math.sin(p.heading);
+  p.bolt = { x: target.x, y: target.y, z: target.z, timer: 0.55, side: right >= 0 ? 1 : -1, kind: target.kind };
+  if (target.kind === 'beacon') {
+    target.beacon.lit = true; target.beacon.flash = 1.4;
+    p.beaconsLit += 1; p.score += 500;
+    return [{ text: '⚡ ' + target.beacon.name.toUpperCase() + ' BEACON RELIT +500', struck: true }];
+  }
+  if (target.kind === 'boss') {
+    target.boss.stun = 6; target.boss.cooldown = Math.max(target.boss.cooldown, 6);
+    target.boss.flash = 1.2; p.bossStrikes += 1; p.score += 300;
+    return [{ text: '⚡ THUNDER STRIKE — ' + target.boss.name + ' STUNNED +300', struck: true }];
+  }
+  p.score += 40;
+  return [{ text: '⚡ THUNDER ON THE SEA +40', struck: true }];
 };

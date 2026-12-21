@@ -15,6 +15,7 @@ const state = {
   bosses: CW.newBosses(),
   rings: CW.makeRings(),
   fires: CW.newFires(CW.ROUTES[0]),
+  beacons: CW.newBeacons(),
   routeIndex: 0, skyIndex: 1,
   doneRoutes: new Set(),
   routeTitle: CW.ROUTES[0].title,
@@ -39,6 +40,7 @@ function startRoute(index) {
   state.bosses = CW.newBosses();
   state.rings = CW.makeRings();
   state.fires = CW.newFires(route);
+  state.beacons = CW.newBeacons();
   state.nextRing = 0;
   state.routeRingsStart = 0;
   state.routeTimer = 0;
@@ -57,6 +59,20 @@ function startRoute(index) {
     state.pilot.x = fire.x - 950; state.pilot.z = fire.z - 1200;
     state.pilot.heading = Math.atan2(fire.x - state.pilot.x, fire.z - state.pilot.z);
     state.pilot.y = 340; state.pilot.wingL = 58; state.pilot.wingR = 58;
+    state.pilot.charge = 48; // storm-charged: the dark beacon is in reach
+  }
+  if (route.kind === 'beacon') {
+    // Start south-west of the rain shaft: brave it to charge, then G.
+    const beacon = CW.BEACONS[route.beacon];
+    state.pilot.x = beacon.x - 1750; state.pilot.z = beacon.z - 1150;
+    state.pilot.heading = Math.atan2(beacon.x - state.pilot.x, beacon.z - state.pilot.z);
+    state.pilot.y = 350; state.pilot.wingL = 64; state.pilot.wingR = 64;
+    state.pilot.charge = 18;
+  }
+  if (route.kind === 'thunder') {
+    const b = CW.BOSSES[route.boss];
+    state.pilot.x = b.x - 650; state.pilot.z = b.z - 1350; state.pilot.y = b.y - 20;
+    state.pilot.wingL = 78; state.pilot.wingR = 78; state.pilot.charge = 56;
   }
   if (route.kind === 'land' && route.island > 2) {
     const isle = CW.ISLANDS[route.island];
@@ -132,6 +148,18 @@ function judgeRoute(dt) {
       finishRoute(true, 'OUTFLOWN', boss.name + ' went home to sulk in its own weather.');
     else if (state.routeTimer >= 45)
       finishRoute(false, 'WINGLESS', 'You survived, but the sky kept your wings as payment.');
+  } else if (route.kind === 'beacon') {
+    const beacon = state.beacons[route.beacon];
+    const dist = Math.round(Math.hypot(p.x - beacon.x, p.z - beacon.z));
+    state.objective = 'Relight the ' + beacon.name + ' beacon: ' + dist +
+      ' m · ⚡ charge ' + Math.round(p.charge) + '/40 — shafts charge fast, G strikes';
+    if (beacon.lit)
+      finishRoute(true, 'BEACON RELIT', 'Your own thunder, posted into the lamp. The harbour can see home again.');
+  } else if (route.kind === 'thunder') {
+    state.objective = 'Strike a weather boss with thunder: ⚡ charge ' +
+      Math.round(p.charge) + '/40 — fatten in banks, press G in reach';
+    if (p.bossStrikes >= 1)
+      finishRoute(true, 'THUNDER POSTED', 'The sky answered. Somewhere below, a boss is still seeing stars.');
   }
   // Keep the beacon on the nearest unthreaded ring.
   let best = -1, bestDist = 1e12;
@@ -152,7 +180,7 @@ function readInput() {
     bankRight: !!(k['KeyD'] || k['ArrowRight']),
     climb: !!k['ArrowUp'], dive: !!k['ArrowDown'],
     brake: !!k['Space'], shedL: !!k['KeyZ'], shedR: !!k['KeyX'],
-    wring: !!k['KeyF'],
+    wring: !!k['KeyF'], strike: !!k['KeyG'],
   };
   if (state.mouse.active && state.screen === 'flying') {
     if (state.mouse.x < 560) input.bankLeft = true;
@@ -181,6 +209,14 @@ function autopilot() {
     }
     if (best) target = best;
   }
+  // Thunder: when charged and a dark beacon is in reach, strike it —
+  // the demo relights Drizzle Cay on its way to the fire.
+  let strike = false;
+  if (p.charge >= 40 && p.strikeCd <= 0) {
+    for (const beacon of state.beacons) {
+      if (!beacon.lit && Math.hypot(p.x - beacon.x, p.z - beacon.z) < 1050) strike = true;
+    }
+  }
   const want = Math.atan2(target.x - p.x, target.z - p.z);
   const err = CW.wrapAngle(want - p.heading);
   return {
@@ -188,7 +224,7 @@ function autopilot() {
     bankLeft: err < -0.08, bankRight: err > 0.08,
     climb: p.y < target.y - 25, dive: p.y > target.y + 60,
     brake: false, shedL: p.wingL - p.wingR > 26, shedR: p.wingR - p.wingL > 26,
-    wring,
+    wring, strike,
   };
 }
 
@@ -211,6 +247,10 @@ function step(dt) {
   if (ring) state.audio.ring(p.combo);
   const fireEvents = CW.stepFires(state.fires, p, dt, CW.SKIES[state.skyIndex], state.routeTimer);
   for (const e of fireEvents) { CW.say(p, e.text); if (e.doused) state.audio.doused(); else state.audio.boss(); }
+  for (const e of CW.stepThunder(state, input, dt)) {
+    CW.say(p, e.text);
+    if (e.struck) state.audio.thunder();
+  }
   judgeRoute(dt);
   state.audio.update(p, true);
 }
@@ -222,6 +262,7 @@ function render() {
   if (p.shakeTimer > 0) ctx.translate(Math.sin(state.time * 47) * 4, Math.cos(state.time * 53) * 3);
   CW.drawWorld(ctx, p, state, state.time);
   CW.drawAircraft(ctx, p, state.time);
+  CW.drawBolt(ctx, p, state.time);
   // Inside a bank the world whites out at the edges — you are the cloud.
   if (p.inCloud) {
     const veil = ctx.createRadialGradient(640, 400, 240, 640, 400, 820);
@@ -248,12 +289,15 @@ function stageShot(name) {
     // right of the fuselage, under the right wing's rain, uncovered.
     Object.assign(p, { x: fire.x - 1142, z: fire.z - 1043, y: 330, heading: 0.70, speed: 58,
       throttle: 0.55, bank: -0.14, pitch: 0.1, wingL: 88, wingR: 84, fuel: 74, hull: 96,
-      score: 1240, inCloud: false, wringing: true,
-      message: 'WRINGING RAIN ON THE FIRE', messageTimer: 9 });
+      score: 1740, inCloud: false, wringing: true, charge: 63,
+      bolt: { x: CW.BEACONS[0].x, y: 120, z: CW.BEACONS[0].z, timer: 0.55, side: 1, kind: 'beacon' },
+      message: 'RAIN AND THUNDER OVER DRIZZLE CAY', messageTimer: 9 });
     state.routeIndex = 1; state.routeTitle = CW.ROUTES[1].title;
-    state.objective = 'Save Drizzle Cay: fire 62% — hold F over the flames to wring rain';
+    state.objective = 'Save Drizzle Cay: fire 62% — F wrings rain · G strikes thunder';
     state.fires = CW.newFires(CW.ROUTES[1]);
     state.fires[0].intensity = 62; state.fires[0].steam = 0.7; state.fires[0].dousing = true;
+    state.beacons = CW.newBeacons();
+    state.beacons[0].lit = true; state.beacons[0].flash = 1.2; // struck alight, this instant
     state.nextRing = -1;
     for (const ring of state.rings) ring.taken = true; // cover is fire, not rings
     for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
@@ -263,23 +307,32 @@ function stageShot(name) {
     Object.assign(p, { x: isle.x - Math.sin(isle.runway) * 1650 + Math.cos(isle.runway) * 560,
       z: isle.z - Math.cos(isle.runway) * 1650 - Math.sin(isle.runway) * 560,
       y: 265, heading: isle.runway - 0.18, speed: 52, throttle: 0.34, bank: 0.08, pitch: -0.3,
-      wingL: 58, wingR: 61, fuel: 31, hull: 88, score: 1180, message: '', messageTimer: 0 });
-    state.routeIndex = 3; state.routeTitle = CW.ROUTES[3].title;
+      wingL: 58, wingR: 61, fuel: 31, hull: 88, score: 1680, charge: 34,
+      message: '', messageTimer: 0 });
+    state.routeIndex = 4; state.routeTitle = CW.ROUTES[4].title;
     state.objective = 'Land on the Cumulus Town strip — 1500 m, slow and level';
     state.nextRing = -1;
+    state.beacons = CW.newBeacons();
+    state.beacons[1].lit = true; // relit on an earlier sortie, beam sweeping
+    for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
+    state.rings.forEach((ring, i) => { if (i < 9) ring.taken = true; });
   } else if (name === 'chart') {
-    state.screen = 'chart'; state.routeIndex = 4;
-    state.doneRoutes = new Set([0, 1, 2]);
+    state.screen = 'chart'; state.routeIndex = 2;
+    state.doneRoutes = new Set([0, 1]);
     Object.assign(p, { x: 900, z: 2400, heading: 0.5 });
   } else if (name === 'storm') {
     const boss = CW.BOSSES[3];
     Object.assign(p, { x: boss.x - 1300, z: boss.z - 1900, y: 505, heading: 0.35, speed: 88,
       throttle: 0.86, bank: 0.38, pitch: 0.1, wingL: 84, wingR: 79, fuel: 57, hull: 76,
-      score: 2310, message: 'STORM KING GUST — HOLD HER STEADY', messageTimer: 9 });
-    state.routeIndex = 10; state.routeTitle = CW.ROUTES[10].title;
-    state.objective = 'Outfly STORM KING for 45 s — 31 s, keep your wings';
+      score: 2610, charge: 41,
+      bolt: { x: boss.x - 500, y: 560, z: boss.z - 700, timer: 0.55, side: 1, kind: 'boss' },
+      message: '⚡ THUNDER STRIKE — STORM KING STUNNED', messageTimer: 9 });
+    state.routeIndex = 15; state.routeTitle = CW.ROUTES[15].title;
+    state.objective = 'Strike a weather boss with thunder: ⚡ charge 41/40 — G in reach';
     const king = state.bosses[3];
-    king.x = boss.x - 500; king.z = boss.z - 700; king.y = 560; king.flash = 0.6;
+    king.x = boss.x - 500; king.z = boss.z - 700; king.y = 560; king.flash = 0.9; king.stun = 5;
+    state.nextRing = -1;
+    for (const ring of state.rings) ring.taken = true; // boss scene, no ring clutter
   }
 }
 

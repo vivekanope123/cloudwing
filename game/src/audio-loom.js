@@ -53,6 +53,11 @@ CW.AudioLoom = function () {
     grown() { tone(523, 0.4, 'triangle', 0.14, 784); },
     doused() { tone(660, 0.5, 'sine', 0.16, 990); setTimeout(() => tone(880, 0.6, 'sine', 0.14, 1320), 180); },
     boss() { tone(98, 0.7, 'sawtooth', 0.12, 65); },
+    thunder() { // crack, then the long rolling tail
+      tone(1400, 0.16, 'sawtooth', 0.14, 180);
+      tone(72, 1.1, 'sine', 0.22, 44);
+      setTimeout(() => tone(58, 0.9, 'sine', 0.14, 40), 220);
+    },
     splash() { tone(300, 0.8, 'sine', 0.18, 60); },
     landed() { tone(392, 0.5, 'triangle', 0.14); setTimeout(() => tone(587, 0.6, 'triangle', 0.14), 160); },
   };
