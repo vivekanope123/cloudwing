@@ -91,8 +91,8 @@ CW.drawChart = function (ctx, state, t) {
   ctx.font = '700 64px Georgia, serif';
   ctx.fillText('CLOUDWING', 736, 96);
   ctx.font = 'italic 21px Georgia, serif'; ctx.fillStyle = '#fdf3d8';
-  ctx.fillText('Your wings are weather. Grow them,', 740, 128);
-  ctx.fillText('wring rain, loose thunder, save villages.', 740, 154);
+  ctx.fillText('Grow cloud wings in the banks, then', 740, 128);
+  ctx.fillText('wring them into rain over burning villages.', 740, 154);
   ctx.font = '700 16px Georgia, serif'; ctx.fillStyle = '#ffd76a';
   ctx.fillText('POST ROUTES  (↑↓ choose · ENTER fly)', 740, 192);
   CW.ROUTES.forEach((route, i) => {
@@ -148,8 +148,8 @@ CW.drawDebrief = function (ctx, state) {
     ['Score', String(p.score)],
     ['Rings threaded', String(p.ringsThreaded)],
     ['Fires doused', String(p.firesDoused)],
+    ['Steam ridden', Math.round(p.steamRidden || 0) + ' s'],
     ['Beacons relit', String(p.beaconsLit || 0) + ' of ' + CW.BEACONS.length],
-    ['Bosses thunder-struck', String(p.bossStrikes || 0)],
     ['Wings remaining', Math.round(p.wingL) + ' / ' + Math.round(p.wingR)],
     ['Fuel · Hull', Math.round(p.fuel) + ' · ' + Math.round(p.hull)],
     ['Routes delivered', state.doneRoutes.size + ' of ' + CW.ROUTES.length],

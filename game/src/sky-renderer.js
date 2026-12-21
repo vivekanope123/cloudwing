@@ -216,14 +216,19 @@ CW.drawFires = function (ctx, p, state, t) {
         ctx.closePath(); ctx.fill();
       }
     }
-    // Steam where the rain is winning.
+    // Steam where the rain is winning: a tall white column boiling
+    // off the roofs toward the wings that made it — the lift she
+    // rides home on, drawn reaching for her.
     if (fire.steam > 0) {
-      for (let i = 0; i < 8; i++) {
-        const rise = ((t * 66 + i * 31) % 186);
-        ctx.fillStyle = 'rgba(250,252,255,' + (0.48 - rise / 480) + ')';
+      const reach = fire.dousing ? 340 : 186;
+      for (let i = 0; i < 12; i++) {
+        const rise = ((t * 74 + i * 29) % reach);
+        const sway = Math.sin(t * 1.7 + i * 2.1) * s * 0.10;
+        ctx.fillStyle = 'rgba(250,252,255,' + Math.max(0.06, 0.52 - rise / (reach * 1.7)) + ')';
         ctx.beginPath();
-        ctx.ellipse(at.x + (i - 3.5) * s * 0.30 + rise * 0.14, at.y - s * 0.45 - rise * at.scale * 1.35,
-          s * (0.17 + rise / 520), s * 0.13, 0, 0, Math.PI * 2);
+        ctx.ellipse(at.x + (i % 4 - 1.5) * s * 0.34 + rise * 0.10 + sway,
+          at.y - s * 0.45 - rise * at.scale * 1.5,
+          s * (0.16 + rise / 460), s * (0.12 + rise / 900), sway * 0.02, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -395,11 +400,13 @@ CW.drawBeacons = function (ctx, p, state, t) {
     ctx.fillRect(at.x - s * 0.17, lampY - s * 0.06, s * 0.34, s * 0.16);
     ctx.fillStyle = beacon.lit ? '#ffe9a8' : '#5a6672';
     ctx.beginPath(); ctx.arc(at.x, lampY + s * 0.02, Math.max(2.5, s * 0.11), 0, Math.PI * 2); ctx.fill();
-    if (at.forward < 2100) {
+    // Label only when it is news: lit, or dark with a strike ready.
+    // A rescue in progress needs no thunder signage over the village.
+    if (at.forward < 2100 && (beacon.lit || (p.charge || 0) >= 40)) {
       ctx.font = '700 15px Georgia, serif'; ctx.textAlign = 'center';
       ctx.fillStyle = beacon.lit ? '#7a5410' : '#8a5a10';
       ctx.fillText(beacon.lit ? '✦ ' + beacon.name.toUpperCase() + ' BEACON LIT'
-        : '⚡ DARK BEACON — CHARGE, THEN G', at.x, lampY - s * 0.28);
+        : '⚡ DARK BEACON — G TO STRIKE', at.x, lampY - s * 0.28);
     }
   }
 };

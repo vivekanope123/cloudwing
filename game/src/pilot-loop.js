@@ -59,7 +59,6 @@ function startRoute(index) {
     state.pilot.x = fire.x - 950; state.pilot.z = fire.z - 1200;
     state.pilot.heading = Math.atan2(fire.x - state.pilot.x, fire.z - state.pilot.z);
     state.pilot.y = 340; state.pilot.wingL = 58; state.pilot.wingR = 58;
-    state.pilot.charge = 48; // storm-charged: the dark beacon is in reach
   }
   if (route.kind === 'beacon') {
     // Start south-west of the rain shaft: brave it to charge, then G.
@@ -289,15 +288,13 @@ function stageShot(name) {
     // right of the fuselage, under the right wing's rain, uncovered.
     Object.assign(p, { x: fire.x - 1142, z: fire.z - 1043, y: 330, heading: 0.70, speed: 58,
       throttle: 0.55, bank: -0.14, pitch: 0.1, wingL: 88, wingR: 84, fuel: 74, hull: 96,
-      score: 1740, inCloud: false, wringing: true, charge: 63,
-      bolt: { x: CW.BEACONS[0].x, y: 120, z: CW.BEACONS[0].z, timer: 0.55, side: 1, kind: 'beacon' },
-      message: 'RAIN AND THUNDER OVER DRIZZLE CAY', messageTimer: 9 });
+      score: 1740, inCloud: false, wringing: true, charge: 9, bolt: null,
+      message: 'WRINGING RAIN OVER DRIZZLE CAY', messageTimer: 9 });
     state.routeIndex = 1; state.routeTitle = CW.ROUTES[1].title;
-    state.objective = 'Save Drizzle Cay: fire 62% — F wrings rain · G strikes thunder';
+    state.objective = 'Save Drizzle Cay: fire 62% — hold F, wring your wings into rain';
     state.fires = CW.newFires(CW.ROUTES[1]);
     state.fires[0].intensity = 62; state.fires[0].steam = 0.7; state.fires[0].dousing = true;
     state.beacons = CW.newBeacons();
-    state.beacons[0].lit = true; state.beacons[0].flash = 1.2; // struck alight, this instant
     state.nextRing = -1;
     for (const ring of state.rings) ring.taken = true; // cover is fire, not rings
     for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
@@ -307,32 +304,35 @@ function stageShot(name) {
     Object.assign(p, { x: isle.x - Math.sin(isle.runway) * 1650 + Math.cos(isle.runway) * 560,
       z: isle.z - Math.cos(isle.runway) * 1650 - Math.sin(isle.runway) * 560,
       y: 265, heading: isle.runway - 0.18, speed: 52, throttle: 0.34, bank: 0.08, pitch: -0.3,
-      wingL: 58, wingR: 61, fuel: 31, hull: 88, score: 1680, charge: 34,
+      wingL: 58, wingR: 61, fuel: 31, hull: 88, score: 1680, charge: 8,
       message: '', messageTimer: 0 });
     state.routeIndex = 4; state.routeTitle = CW.ROUTES[4].title;
     state.objective = 'Land on the Cumulus Town strip — 1500 m, slow and level';
     state.nextRing = -1;
     state.beacons = CW.newBeacons();
-    state.beacons[1].lit = true; // relit on an earlier sortie, beam sweeping
     for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
     state.rings.forEach((ring, i) => { if (i < 9) ring.taken = true; });
   } else if (name === 'chart') {
-    state.screen = 'chart'; state.routeIndex = 2;
-    state.doneRoutes = new Set([0, 1]);
+    state.screen = 'chart'; state.routeIndex = 1; // the rescue, chosen
+    state.doneRoutes = new Set([0]);
     Object.assign(p, { x: 900, z: 2400, heading: 0.5 });
-  } else if (name === 'storm') {
-    const boss = CW.BOSSES[3];
-    Object.assign(p, { x: boss.x - 1300, z: boss.z - 1900, y: 505, heading: 0.35, speed: 88,
-      throttle: 0.86, bank: 0.38, pitch: 0.1, wingL: 84, wingR: 79, fuel: 57, hull: 76,
-      score: 2610, charge: 41,
-      bolt: { x: boss.x - 500, y: 560, z: boss.z - 700, timer: 0.55, side: 1, kind: 'boss' },
-      message: '⚡ THUNDER STRIKE — STORM KING STUNNED', messageTimer: 9 });
-    state.routeIndex = 15; state.routeTitle = CW.ROUTES[15].title;
-    state.objective = 'Strike a weather boss with thunder: ⚡ charge 41/40 — G in reach';
-    const king = state.bosses[3];
-    king.x = boss.x - 500; king.z = boss.z - 700; king.y = 560; king.flash = 0.9; king.stun = 5;
+  } else if (name === 'steam') {
+    // Second rescue, later and thinner: Rainshadow nearly saved, wings
+    // spent down to the fifties, the steam column boiling off the
+    // roofs and lifting her — the wring paying part of itself back.
+    const fire = CW.FIRES[3];
+    Object.assign(p, { x: fire.x - 1142, z: fire.z - 1043, y: 315, heading: 0.70, speed: 54,
+      throttle: 0.5, bank: -0.12, pitch: 0.16, wingL: 57, wingR: 54, fuel: 46, hull: 84,
+      score: 2480, inCloud: false, wringing: true, charge: 11, bolt: null,
+      message: 'STEAM LIFTS HER HOME', messageTimer: 9 });
+    state.routeIndex = 13; state.routeTitle = CW.ROUTES[13].title;
+    state.objective = 'Save Rainshadow: fire 24% — wring low, ride the steam';
+    state.fires = CW.newFires(CW.ROUTES[13]);
+    state.fires[3].intensity = 24; state.fires[3].steam = 0.7; state.fires[3].dousing = true;
+    state.beacons = CW.newBeacons();
     state.nextRing = -1;
-    for (const ring of state.rings) ring.taken = true; // boss scene, no ring clutter
+    for (const ring of state.rings) ring.taken = true;
+    for (const boss of state.bosses) { boss.x = -9000; boss.z = -9000; }
   }
 }
 

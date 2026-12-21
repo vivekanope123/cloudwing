@@ -122,6 +122,19 @@ CW.stepFires = function (fires, p, dt, sky, routeTimer) {
       fire.intensity -= bite;
       fire.steam = 0.7;
       p.score += Math.round(bite * 6);
+      // Steam home: rain on hot roofs boils straight back up. The
+      // column lifts her while she wrings, and some of it re-condenses
+      // on the wings — a low, patient wring partly pays for itself,
+      // a high careless one still spends lift she cannot spare.
+      const low = CW.clamp(1 - Math.max(0, p.y - 240) / 320, 0.25, 1);
+      p.vy += 26 * low * dt;
+      p.wingL = CW.clamp(p.wingL + 4.5 * low * dt, 0, 100);
+      p.wingR = CW.clamp(p.wingR + 4.5 * low * dt, 0, 100);
+      p.steamRidden = (p.steamRidden || 0) + dt;
+      if (!p.steamTold && p.steamRidden > 1.2) {
+        p.steamTold = true;
+        events.push({ text: 'STEAM LIFTS HER — RIDE IT, WRING LOW' });
+      }
       if (fire.intensity <= 0) {
         fire.lit = false; fire.saved = true; fire.intensity = 0;
         p.firesDoused += 1;
